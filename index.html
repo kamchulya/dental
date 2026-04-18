@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Демо-бот — Стоматология</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  background: #f0f2f5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 16px 40px;
+}
+.top-label { font-size: 13px; color: #667781; margin-bottom: 12px; text-align: center; }
+.phone { width: 100%; max-width: 420px; border-radius: 16px; overflow: hidden; border: 1px solid #d0d0d0; background: #fff; }
+.wa-header { background: #1a6a5a; padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
+.wa-avatar { width: 40px; height: 40px; border-radius: 50%; background: #2ecc91; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.wa-name { color: #fff; font-size: 15px; font-weight: 600; }
+.wa-status { color: #a8e6d4; font-size: 12px; margin-top: 1px; }
+.wa-chat {
+  background: #e8ece6;
+  padding: 12px;
+  min-height: 400px;
+  max-height: 500px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.msg { display: flex; flex-direction: column; max-width: 82%; margin-bottom: 2px; }
+.msg.bot { align-self: flex-start; }
+.msg.user { align-self: flex-end; }
+.bubble { padding: 8px 11px; border-radius: 7.5px; font-size: 14px; line-height: 1.5; word-break: break-word; white-space: pre-wrap; }
+.msg.bot .bubble { background: #fff; color: #111; border-top-left-radius: 0; }
+.msg.user .bubble { background: #d9fdd3; color: #111; border-top-right-radius: 0; }
+.time { font-size: 11px; color: #999; margin-top: 2px; padding: 0 3px; }
+.msg.bot .time { align-self: flex-start; }
+.msg.user .time { align-self: flex-end; }
+.link-card { background: #f0f4f0; border-left: 3px solid #2ecc91; border-radius: 4px; padding: 7px 9px; margin-top: 6px; }
+.link-card a { color: #1a6a5a; text-decoration: none; font-weight: 600; font-size: 13px; }
+.link-card a:hover { text-decoration: underline; }
+.quick-btns { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: #e8ece6; border-top: 0.5px solid #d0ccc4; }
+.qbtn { background: #fff; border: 1px solid #2ecc91; color: #1a6a5a; border-radius: 18px; padding: 5px 13px; font-size: 13px; cursor: pointer; font-family: inherit; transition: background 0.15s; }
+.qbtn:hover { background: #e8f5ee; }
+.qbtn:active { transform: scale(0.97); }
+.wa-input-area { background: #f0f2f5; padding: 8px 10px; display: flex; align-items: center; gap: 8px; border-top: 0.5px solid #d0d0d0; }
+.wa-input { flex: 1; background: #fff; border: none; border-radius: 20px; padding: 9px 15px; font-size: 15px; outline: none; color: #111; font-family: inherit; }
+.wa-input::placeholder { color: #aaa; }
+.wa-send { width: 42px; height: 42px; border-radius: 50%; background: #1a6a5a; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.15s; }
+.wa-send:hover { background: #155a4a; }
+.wa-send svg { width: 20px; height: 20px; fill: #fff; }
+.typing { display: flex; align-items: center; gap: 4px; padding: 10px 14px; background: #fff; border-radius: 7.5px; border-top-left-radius: 0; align-self: flex-start; margin-bottom: 2px; }
+.typing span { width: 7px; height: 7px; background: #aaa; border-radius: 50%; animation: bounce 1.2s infinite; }
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+.footer { margin-top: 20px; font-size: 12px; color: #aaa; text-align: center; }
+.footer a { color: #1a6a5a; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<p class="top-label">Демо-бот стоматологической клиники</p>
+
+<div class="phone">
+  <div class="wa-header">
+    <div class="wa-avatar">🦷</div>
+    <div>
+      <div class="wa-name">Стоматология — бот</div>
+      <div class="wa-status">онлайн 24/7</div>
+    </div>
+  </div>
+
+  <div class="wa-chat" id="chat">
+    <div class="msg bot">
+      <div class="bubble">Здравствуйте! 👋
+
+Я помощник стоматологической клиники. Помогу записаться на приём, расскажу об услугах и ценах.
+
+Чем могу помочь?</div>
+      <div class="time">только что</div>
+    </div>
+  </div>
+
+  <div class="quick-btns" id="quick">
+    <button class="qbtn" onclick="quickSend('Хочу записаться')">Записаться на приём</button>
+    <button class="qbtn" onclick="quickSend('Какие услуги есть?')">Услуги и цены</button>
+    <button class="qbtn" onclick="quickSend('Больно ли лечить зубы?')">Больно ли лечить?</button>
+    <button class="qbtn" onclick="quickSend('Сколько стоит чистка?')">Стоимость чистки</button>
+    <button class="qbtn" onclick="quickSend('Работаете ли вы сегодня?')">Время работы</button>
+  </div>
+
+  <div class="wa-input-area">
+    <input class="wa-input" id="inp" type="text" placeholder="Написать сообщение..." onkeydown="if(event.key==='Enter')sendMsg()" />
+    <button class="wa-send" onclick="sendMsg()">
+      <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+    </button>
+  </div>
+</div>
+
+<p class="footer">Сделано на платформе <a href="https://lunatargetai.com" target="_blank">LunaTarget AI</a></p>
+
+<script>
+const PRICE_URL = 'https://kamchulya.github.io/dentalprice/';
+
+const REPLIES = [
+  {
+    keys: ['запис','приём','прием','визит','прийти','попасть','хочу к врач'],
+    steps: [
+      { text: 'Отлично! Запишу вас. Подскажите, по какому вопросу хотите попасть к врачу?\n\n1️⃣ Болит зуб\n2️⃣ Профилактическая чистка\n3️⃣ Лечение / пломба\n4️⃣ Протезирование / коронка\n5️⃣ Другой вопрос\n\nНапишите цифру или опишите ситуацию 👇' }
+    ]
+  },
+  {
+    keys: ['болит','боль','острая','ноет','невыносим','воспал'],
+    steps: [
+      { text: 'Понял вас — это срочно 🚨\n\nПостараемся принять вас сегодня или завтра. Чтобы записать вас быстро, оставьте, пожалуйста, ваш номер телефона — врач перезвонит и подберёт ближайшее время.' }
+    ]
+  },
+  {
+    keys: ['чистк','гигиен','air flow','ультразвук','налёт','камень','отбел'],
+    steps: [
+      { text: 'Профессиональная чистка — это 60–90 минут удовольствия 😄\n\nВключает:\n• Ультразвуковое удаление камня\n• Air Flow (полировка)\n• Фторирование для защиты эмали\n\nСтоимость — от 18 000 ₸. Рекомендуем делать раз в 6 месяцев.\n\nЗаписать вас?', link: { url: PRICE_URL, label: '💰 Полный прайс-лист' } }
+    ]
+  },
+  {
+    keys: ['кариес','пломб','лечение','дырк','темн','черн'],
+    steps: [
+      { text: 'Кариес лучше лечить сразу — пока не стал пульпитом 😊\n\nЛечение кариеса у нас:\n• Анестезия — не почувствуете ничего\n• Современные материалы\n• Гарантия на пломбу\n\nСтоимость — от 15 000 ₸ за зуб.\n\nМогу записать вас на ближайшее время 👇', link: { url: PRICE_URL, label: '💰 Смотреть все цены' } }
+    ]
+  },
+  {
+    keys: ['больно','страшно','боюсь','панич','фоби','неприятно','не люблю'],
+    steps: [
+      { text: 'Понимаю вас — многие боятся стоматолога, и это совершенно нормально 🤝\n\nУ нас:\n✅ Эффективная анестезия — вы ничего не почувствуете\n✅ Врачи работают мягко и терпеливо\n✅ Можно попросить сделать паузу в любой момент\n✅ Успокоительное по запросу\n\nПриходите на бесплатную консультацию — познакомитесь с врачом без лечения. Многие после этого перестают бояться 😊' }
+    ]
+  },
+  {
+    keys: ['имплант','импланта','вставить зуб','нет зуба','потерял зуб'],
+    steps: [
+      { text: 'Имплантация — лучшее решение для восстановления зуба 🦷\n\nПреимущества:\n• Выглядит и ощущается как родной зуб\n• Служит 20+ лет\n• Не требует обточки соседних зубов\n\nСтоимость имплантации «под ключ» — от 180 000 ₸.\n\nЗапишитесь на бесплатную консультацию — врач осмотрит и составит точный план.', link: { url: PRICE_URL, label: '💰 Смотреть прайс' } }
+    ]
+  },
+  {
+    keys: ['протез','коронк','виниры','мост','съёмн','зубной протез'],
+    steps: [
+      { text: 'У нас широкий выбор по протезированию:\n\n• Коронки металлокерамика — от 35 000 ₸\n• Коронки циркониевые — от 65 000 ₸ (самые красивые)\n• Виниры — от 55 000 ₸ (голливудская улыбка)\n• Съёмный протез — от 60 000 ₸\n\nЗапишитесь на консультацию — бесплатно составим план и сделаем расчёт стоимости 😊', link: { url: PRICE_URL, label: '👑 Все цены на протезирование' } }
+    ]
+  },
+  {
+    keys: ['цен','стоим','сколько','прайс','тариф','почём'],
+    steps: [
+      { text: 'Вот наш актуальный прайс-лист 👇\n\nКратко:\n• Консультация — бесплатно\n• Чистка — от 18 000 ₸\n• Кариес — от 15 000 ₸\n• Удаление — от 8 000 ₸\n• Имплант — от 180 000 ₸\n\nТочная стоимость — после осмотра врача.', link: { url: PRICE_URL, label: '💰 Открыть полный прайс' } }
+    ]
+  },
+  {
+    keys: ['услуг','что делаете','что лечите','направлени','специализац'],
+    steps: [
+      { text: 'Мы занимаемся всеми направлениями стоматологии:\n\n🦷 Терапия — кариес, пульпит, реставрации\n✨ Гигиена — чистка, отбеливание\n🔧 Хирургия — удаление, импланты\n👑 Ортопедия — коронки, виниры, протезы\n📐 Ортодонтия — брекеты, элайнеры\n\nКонсультация — бесплатно. Записать вас?', link: { url: PRICE_URL, label: '💰 Смотреть цены' } }
+    ]
+  },
+  {
+    keys: ['работает','режим','часы','время','когда','выходн','сегодня откр'],
+    steps: [
+      { text: 'Мы работаем:\n\n🕐 Пн–Пт: 9:00 — 20:00\n🕐 Сб: 10:00 — 18:00\n🕐 Вс: выходной\n\nЗаписаться можно прямо здесь — просто напишите удобное время 😊' }
+    ]
+  },
+  {
+    keys: ['привет','здравствуй','добрый','хай','салам','hi','hello','хелло'],
+    steps: [
+      { text: 'Здравствуйте! Рады вас видеть 😊\n\nЯ помогу записаться на приём, расскажу об услугах и ценах. Чем могу помочь?' }
+    ]
+  },
+  {
+    keys: ['дорого','дёшево','скидк','акция','бесплатно','экономн'],
+    steps: [
+      { text: 'Понимаю — цена важна!\n\nНесколько хороших новостей:\n✅ Консультация у нас бесплатная\n✅ Регулярно проводим акции\n✅ Есть рассрочка без процентов\n\nЛучше вылечить зуб сейчас за 15 000 ₸, чем потом за 150 000 ₸ ставить имплант 😊\n\nЗаписать вас на бесплатный осмотр?' }
+    ]
+  },
+  {
+    keys: ['менеджер','человек','врач','администратор','позвоните','перезвоните'],
+    steps: [
+      { text: 'Конечно! Оставьте ваш номер телефона — администратор перезвонит вам в течение 15 минут и запишет на удобное время 📞' }
+    ]
+  },
+  {
+    keys: ['спасибо','благодар','пока','до свидан','окей','ок'],
+    steps: [
+      { text: 'Пожалуйста! Ждём вас в клинике 😊\n\nЕсли появятся вопросы — пишите в любое время. Будьте здоровы! 🦷' }
+    ]
+  }
+];
+
+const FALLBACK = { text: 'Хороший вопрос! Для точного ответа лучше проконсультируйтесь с нашим врачом — это бесплатно 😊\n\nЗаписать вас на консультацию или хотите посмотреть прайс?', link: { url: PRICE_URL, label: '💰 Смотреть прайс' } };
+
+function getTime() {
+  const d = new Date();
+  return d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+function getReply(text) {
+  const t = text.toLowerCase();
+  for (const r of REPLIES) {
+    if (r.keys.some(k => t.includes(k))) return r.steps[0];
+  }
+  return FALLBACK;
+}
+
+function addMsg(text, side, link) {
+  const chat = document.getElementById('chat');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + side;
+  const bub = document.createElement('div');
+  bub.className = 'bubble';
+  bub.textContent = text;
+  if (link) {
+    const card = document.createElement('div');
+    card.className = 'link-card';
+    card.innerHTML = '<a href="' + link.url + '" target="_blank">' + link.label + '</a>';
+    bub.appendChild(card);
+  }
+  const t = document.createElement('div');
+  t.className = 'time';
+  t.textContent = getTime();
+  wrap.appendChild(bub);
+  wrap.appendChild(t);
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function showTyping() {
+  const chat = document.getElementById('chat');
+  const t = document.createElement('div');
+  t.className = 'typing';
+  t.id = 'typing-indicator';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  chat.appendChild(t);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+function sendMsg() {
+  const inp = document.getElementById('inp');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  document.getElementById('quick').style.display = 'none';
+  addMsg(text, 'user');
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    const r = getReply(text);
+    addMsg(r.text, 'bot', r.link || null);
+  }, 800 + Math.random() * 500);
+}
+
+function quickSend(text) {
+  document.getElementById('inp').value = text;
+  sendMsg();
+}
+</script>
+</body>
+</html>
